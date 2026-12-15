@@ -219,3 +219,17 @@ th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;l
 footer{color:var(--dim);font-size:.8rem;text-align:center;padding:30px 18px}
 .flash-face{overflow:auto}
 details summary{cursor:pointer;font-weight:600}
+/* Baseline exam and pathway */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.selfrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.pathcta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-color:color-mix(in srgb,var(--teal) 45%,var(--line))}
+.stage{position:relative;overflow:hidden}
+.steps{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.step{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.step.done{opacity:.6}
+.step.done>div>div:first-child{text-decoration:line-through}
+.tick{flex:0 0 auto;min-width:30px;height:30px;padding:0 6px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel2);color:var(--green);font-size:.7rem;font-weight:800;cursor:pointer}
+.step.done .tick{border-color:var(--green)}
+.btn.on{color:var(--amber);border-color:var(--amber)}
+@media (max-width:520px){.step{flex-wrap:wrap}.step .btn{margin-left:42px}}
+.stage .stripe{position:absolute;left:0;top:0;bottom:0;width:5px}

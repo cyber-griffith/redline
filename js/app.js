@@ -15,13 +15,30 @@
       const ang = -120 + (240 * Math.min(100, p)) / 100;
       return h('div', { html: '<svg viewBox="0 0 200 130" width="100%" style="max-width:300px"><path d="M20 110 A80 80 0 1 1 180 110" fill="none" stroke="#2a3854" stroke-width="14" stroke-linecap="round"/><path d="M146 38 A80 80 0 0 1 180 110" fill="none" stroke="#ff5a5f" stroke-width="14" stroke-linecap="round"/><g transform="rotate(' + ang + ' 100 100)"><line x1="100" y1="100" x2="100" y2="34" stroke="#e8edf6" stroke-width="4" stroke-linecap="round"/></g><circle cx="100" cy="100" r="8" fill="#2dd4bf"/><text x="100" y="128" text-anchor="middle" fill="#9aa8c0" font-size="12">overall accuracy ' + Math.round(p) + '%</text></svg>' });
     };
+    // Pathway call-to-action: take the baseline, or the next step of the plan with each domain's level.
+    function pathPanel() {
+      if (!(S.baseline && S.baseline.last)) {
+        return h('div.panel.pathcta', { style: 'margin-top:18px' }, h('div', h('h3', 'Start with a baseline'),
+          h('p.small.muted', 'A short diagnostic across all six domains: 18 or 30 questions. It finds your weak spots and builds a study pathway, so domains you already know drop to light review.')),
+          h('button.btn.primary', { onclick: () => R.go('#/baseline') }, 'Take the baseline'));
+      }
+      const nx = R.nextStep();
+      return h('div.panel.pathcta', { style: 'margin-top:18px' },
+        h('div', { style: 'flex:1;min-width:0' }, h('div.muted.small', 'Your pathway: up next'), h('h3', nx ? nx.step.label : 'All steps done. Keep up weak-spot sets and flashcards.'),
+          h('div.row', R.Q.domains.map((d) => { const lv = R.pathLevel(d.n).level; return h('span.chip.' + (lv === 'focus' ? 'bad' : lv === 'steady' ? 'warn' : 'good'), 'D' + d.n + ' ' + (lv === 'focus' ? 'Focus' : lv === 'steady' ? 'Build' : 'Light')); }))),
+        h('div.row', nx ? h('button.btn.primary', { onclick: nx.step.go }, 'Start') : null, h('button.btn', { onclick: () => R.go('#/path') }, 'Open pathway')));
+    }
     const tile = (num, label, route, sub) => h('div.card.link', { onclick: () => R.go(route) }, h('div.tile-num', num), h('div', label), sub ? h('div.small.muted', sub) : null);
     main.append(
       h('div.hero.panel',
         h('div', h('div.chip', 'ISC2 AI Security pilot  |  Jan 14, 2027'), h('h1', 'Push it to the ', h('span.accent', 'redline'), '.'),
           h('p.muted', 'Harder-than-the-exam scenario drills in the ISC2 "best, first, most" style, narrated slide lessons for all 41 subsections, hands-on labs, spaced-repetition flashcards and two full mock exams. Everything saves on this device.'),
-          h('div.row', h('button.btn.primary', { onclick: () => R.go('#/lessons') }, 'Start a lesson'), h('button.btn', { onclick: () => R.go('#/practice') }, 'Practice questions'), h('button.btn', { onclick: () => R.go('#/mock') }, 'Mock exam'))),
+          h('div.row', S.baseline && S.baseline.last
+            ? h('button.btn.primary', { onclick: () => R.go('#/path') }, 'Continue my pathway')
+            : h('button.btn.primary', { onclick: () => R.go('#/baseline') }, S.baseline && S.baseline.inProgress ? 'Resume the baseline exam' : 'Take the baseline exam'),
+            h('button.btn', { onclick: () => R.go('#/lessons') }, 'Start a lesson'), h('button.btn', { onclick: () => R.go('#/practice') }, 'Practice questions'), h('button.btn', { onclick: () => R.go('#/mock') }, 'Mock exam'))),
         gauge(attempts ? (100 * correct) / attempts : 0)),
+      pathPanel(),
       h('div.grid.g4', { style: 'margin-top:18px' },
         tile(answered + '/' + total, 'Questions seen', '#/practice', attempts ? R.pct(correct, attempts) + '% correct across ' + attempts + ' answers' : 'Not started'),
         tile(lessonsDone + '/41', 'Lessons finished', '#/lessons', 'About ' + Math.round(window.REDLINE_LESSONS.reduce((a, l) => a + (l.minutes || 0), 0) / 6) / 10 + ' hours of narration'),

@@ -6,6 +6,7 @@ A study site for the ISC2 AI Security Certification pilot exam (Jan 14, 2027). P
 
 | Section | What it does |
 | --- | --- |
+| Baseline and My path | A short diagnostic (18 or 30 questions, a few per domain, no feedback until the end) that scores each domain, then builds an ordered study pathway: weakest domains first by exam weight, strong domains on light review. The plan updates from every answer and ticks steps off as you work. |
 | Lessons | 41 narrated slide lessons, one per official subsection (about 4 hours). Slides advance on their own while your browser's voice reads them, with captions, a voice picker, speed control and a knowledge check after each segment. |
 | Practice | 332 original hard questions in the ISC2 "best / first / most" style, weighted to the outline. Domain quizzes, subsection drills, a mixed set, and an explanation for every option once you answer. |
 | Hands-on | 42 drills: drag steps into order, match threats to controls, click the bad lines in configs and prompts, and branching incident simulations. |
@@ -44,6 +45,7 @@ js/lessons.js       The lesson player. Splits narration into sentences and speak
 js/handson.js       The four drill types: order, match, flaw and sim.
 js/flashcards.js    Leitner boxes: right answers move a card up a box, misses send it back to box 1.
 js/sandbox.js       The injection lab: a pattern-based simulator plus the optional Ollama live mode.
+js/path.js          The baseline exam, its results page and the study pathway built from them.
 js/app.js           The home dashboard and progress page, then starts the router.
 ```
 

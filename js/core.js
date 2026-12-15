@@ -34,7 +34,7 @@
 
   /* ---------- saved progress ---------- */
   const KEY = 'redline.v1';
-  const blank = () => ({ q: {}, lessons: {}, hands: {}, cards: {}, mocks: {}, settings: {}, sandbox: {} });
+  const blank = () => ({ q: {}, lessons: {}, hands: {}, cards: {}, mocks: {}, settings: {}, sandbox: {}, baseline: {}, path: {} });
   // Keep only the known sections, and only when each one is a plain object, so a damaged or hand-edited file cannot break the app.
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   function clean(obj) {
