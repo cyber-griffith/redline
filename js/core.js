@@ -14,7 +14,7 @@
     if (parts.length > 1) node.className = parts.slice(1).join(' ');
     // Clickable cards are divs: make them reachable and usable from the keyboard too.
     if (parts.includes('card') && parts.includes('link')) { node.tabIndex = 0; node.setAttribute('role', 'link'); }
-    if (attrs && (typeof attrs !== 'object' || attrs instanceof Node || Array.isArray(attrs))) { kids.unshift(attrs); attrs = null; }
+    if (attrs != null && attrs !== false && (typeof attrs !== 'object' || attrs instanceof Node || Array.isArray(attrs))) { kids.unshift(attrs); attrs = null; }
     for (const k in attrs || {}) {
       const v = attrs[k];
       if (k === 'html') node.innerHTML = v;
@@ -30,6 +30,7 @@
   R.domain = (n) => R.Q.domains.find((d) => d.n === n);
   R.chip = (n, text) => R.h('span.chip.d' + n, text || 'Domain ' + n);
   R.toast = function (msg) { const t = R.h('div.toast', msg); document.body.append(t); setTimeout(() => t.remove(), 2600); };
+  R.calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   R.meter = function (p) { return R.h('div.meter' + (p < 60 ? '.low' : p < 75 ? '.mid' : ''), R.h('span', { style: 'width:' + p + '%' })); };
 
   /* ---------- saved progress ---------- */
@@ -129,10 +130,28 @@
     const view = R.routes[route] || R.routes.home;
     const main = document.getElementById('main');
     main.innerHTML = '';
+    // Play the entrance animation once per page change, not on every in-page redraw (like the next quiz question).
+    main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+    clearTimeout(render.t); render.t = setTimeout(() => main.classList.remove('enter'), 1700);
     document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === route));
+    showActiveTab();
     view(main, parts.slice(1));
     window.scrollTo(0, 0);
   }
+  // On phones the tab row scrolls sideways: keep the current tab in view and fade the side that has more tabs.
+  function navFade() {
+    const nav = document.querySelector('.nav'); if (!nav) return;
+    const more = nav.scrollWidth - nav.clientWidth > 2;
+    nav.classList.toggle('fade-l', more && nav.scrollLeft > 4);
+    nav.classList.toggle('fade-r', more && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+  }
+  function showActiveTab() {
+    const nav = document.querySelector('.nav'), a = nav && nav.querySelector('a.active');
+    if (nav && a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, a.offsetLeft - nav.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2);
+    navFade();
+  }
+  { const nav = document.querySelector('.nav'); if (nav) nav.addEventListener('scroll', navFade, { passive: true }); }
+  window.addEventListener('resize', showActiveTab);
   window.addEventListener('hashchange', render);
   // Enter or Space on a focused clickable card opens it, like a link.
   document.addEventListener('keydown', (e) => {

@@ -21,22 +21,35 @@ h3{font-size:1.1rem}
 
 /* Top bar */
 .topbar{position:sticky;top:0;z-index:20;background:rgba(13,18,28,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.topbar-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:10px 18px}
+.topbar-inner{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:10px 18px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:800;letter-spacing:.04em;white-space:nowrap}
 .brand small{display:block;font-weight:500;letter-spacing:0;color:var(--muted);font-size:.72rem}
-.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
-.nav::-webkit-scrollbar{display:none}
-.nav a{color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:999px;font-size:.92rem;white-space:nowrap}
+/* Laptops and desktops: every tab stays visible, wrapping to a second row when the window is narrow */
+.nav{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.nav a{color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:999px;font-size:.92rem;white-space:nowrap}
 .nav a:hover{color:var(--text);background:var(--panel)}
 .nav a.active{color:#071018;background:var(--teal);font-weight:600}
-.countdown{font-size:.8rem;color:var(--amber);white-space:nowrap;border:1px solid rgba(245,165,36,.4);padding:4px 10px;border-radius:999px}
+.countdown{flex:0 0 auto;font-size:.8rem;color:var(--amber);white-space:nowrap;border:1px solid rgba(245,165,36,.4);padding:4px 10px;border-radius:999px}
 
 main{max-width:1180px;margin:0 auto;padding:26px 18px 80px}
+/* Narrower laptops and tablets: brand and countdown share the first row, all tabs get the full second row */
+@media (max-width:1360px){
+  .topbar-inner{flex-wrap:wrap;row-gap:8px}
+  .countdown{margin-left:auto}
+  .nav{order:3;flex:1 1 100%}
+}
 /* Phones: the nav gets its own scrolling row under the brand */
 @media (max-width:700px){
   .topbar-inner{flex-wrap:wrap;gap:6px 12px;padding:8px 12px}
   .countdown{margin-left:auto}
-  .nav{order:3;flex:1 1 100%}
+  /* Phones: one swipeable row, with a fade on the side that has more tabs and a thin scrollbar */
+  .nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px}
+  .nav::-webkit-scrollbar{height:3px}
+  .nav::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  .nav.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+  .nav.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
+  .nav.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+  .nav a{padding:8px 12px}
   main{padding:18px 12px 60px}
   .panel{padding:16px}
   h1{font-size:1.5rem}
@@ -233,3 +246,65 @@ details summary{cursor:pointer;font-weight:600}
 .btn.on{color:var(--amber);border-color:var(--amber)}
 @media (max-width:520px){.step{flex-wrap:wrap}.step .btn{margin-left:42px}}
 .stage .stripe{position:absolute;left:0;top:0;bottom:0;width:5px}
+
+/* ---------- Life: gauge, tiles, motion and glow ---------- */
+/* Home accuracy ring: the arc sweeps to your score on load */
+.gauge{display:flex;justify-content:center}
+.gauge svg{width:100%;max-width:320px;height:auto;overflow:visible}
+.gauge-arc{transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)}
+
+/* Hero: a faint grid, a red glow and a gradient on the word "redline" */
+.glowpanel{position:relative;overflow:hidden;isolation:isolate}
+.glowpanel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(600px 260px at 88% 0%,rgba(255,90,95,.22),transparent 70%),radial-gradient(500px 240px at 0% 100%,rgba(45,212,191,.14),transparent 70%),
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/28px 28px;
+  -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6));mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6))}
+.hero .accent{background:linear-gradient(90deg,#ff5a5f,#ff8a5b 55%,#f5a524);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative}
+.hero .accent::after{content:"";position:absolute;left:0;right:0;bottom:.02em;height:3px;border-radius:3px;background:linear-gradient(90deg,#ff5a5f,#f5a524);transform-origin:left;animation:underline 1s .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes underline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* Cards lift and pick up their accent color on hover */
+.card{--acc:var(--teal);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s}
+.card.link:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));box-shadow:0 12px 28px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 25%,transparent),0 8px 30px color-mix(in srgb,var(--acc) 18%,transparent)}
+.card.dom{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 9%,var(--panel)),var(--panel) 55%)}
+
+/* Stat tiles: icon badge, mini ring, and a soft accent wash */
+.tile{background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 12%,var(--panel)),var(--panel) 60%)}
+.tile .tile-num{margin-top:8px}
+.tile.empty .tile-num{color:var(--muted)}
+.ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.ico svg{width:20px;height:20px}
+.mini-ring{display:inline-block;width:40px;height:40px;color:var(--acc)}
+.mini-ring svg{width:100%;height:100%;display:block}
+.tile.empty .ico{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 0%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 14%,transparent)}}
+
+/* Daily loop: numbered badges */
+.loop .step-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;color:#071018;background:var(--acc);box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent);margin-bottom:8px}
+.loop{border-top:2px solid color-mix(in srgb,var(--acc) 60%,transparent)}
+
+/* Buttons and the active tab glow a little */
+.btn.primary{box-shadow:0 6px 20px rgba(45,212,191,.25)}
+.btn.primary:hover{box-shadow:0 8px 26px rgba(45,212,191,.4);transform:translateY(-1px)}
+.nav a.active{box-shadow:0 0 16px rgba(45,212,191,.35)}
+.countdown{background:rgba(245,165,36,.08)}
+
+/* Entrance: page sections rise in, grid cards in a quick stagger, meters fill from zero.
+   Only on a page change (core.js adds .enter), so the next quiz question does not replay it. */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+@keyframes ringin{from{stroke-dasharray:0 113.1}}
+main.enter>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+main.enter>*:nth-child(2){animation-delay:.06s} main.enter>*:nth-child(3){animation-delay:.12s} main.enter>*:nth-child(4){animation-delay:.18s}
+main.enter>*:nth-child(n+5){animation-delay:.24s}
+main.enter .grid>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+main.enter .grid>*:nth-child(1){animation-delay:.1s} main.enter .grid>*:nth-child(2){animation-delay:.16s} main.enter .grid>*:nth-child(3){animation-delay:.22s}
+main.enter .grid>*:nth-child(4){animation-delay:.28s} main.enter .grid>*:nth-child(5){animation-delay:.34s} main.enter .grid>*:nth-child(n+6){animation-delay:.4s}
+main.enter .meter>span{animation:grow 1s .25s cubic-bezier(.2,.8,.2,1) both}
+main.enter .mini-arc{animation:ringin 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
+
+/* Anyone who asks their system for less motion gets a still page */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .card.link:hover,.btn.primary:hover{transform:none}
+}
