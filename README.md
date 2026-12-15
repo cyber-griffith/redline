@@ -14,6 +14,7 @@ A study site for the ISC2 AI Security Certification pilot exam (Jan 14, 2027). P
 | Flashcards | 129 cards (NIST AI RMF, ISO/IEC 42001, EU AI Act, MITRE ATLAS, OWASP LLM Top 10 2025), each checked against an official source, with Leitner spaced repetition. |
 | Mock exams | Two separate 160-question, 3-hour exams with no shared questions, weighted 16 / 27 / 30 / 29 / 31 / 27 like the real outline. |
 | Weak spots | Accuracy by domain and subsection, plus a 20-question set built from your weakest areas. |
+| Cloud sync (optional) | Sign in with Google on your phone and your computer and the same progress, baseline and pathway show on both. Uses your own free Firebase project; without it, everything still saves in the browser. |
 
 Progress saves in your browser (localStorage). Phone and laptop keep separate progress; use the Progress page to export and import it.
 
@@ -46,12 +47,49 @@ js/handson.js       The four drill types: order, match, flaw and sim.
 js/flashcards.js    Leitner boxes: right answers move a card up a box, misses send it back to box 1.
 js/sandbox.js       The injection lab: a pattern-based simulator plus the optional Ollama live mode.
 js/path.js          The baseline exam, its results page and the study pathway built from them.
+js/sync.js          Optional Firebase sync: Google sign-in, merging phone and computer progress, the Progress panel.
 js/app.js           The home dashboard and progress page, then starts the router.
 ```
 
 Why `.js` data files and not `.json`: browsers block `fetch()` of local files, so plain `<script>` tags let the site work from your disk as well as from GitHub Pages.
 
 Each page is a function in `R.routes`. For example `#/practice` runs `R.routes.practice`, and `#/lesson/3.4` runs `R.routes.lesson` with `3.4` as its argument. Options are shuffled every time a question appears, which is why explanations never say "option B".
+
+## Sync between your phone and computer (optional, Firebase)
+
+Progress always saves in the browser. To share it across devices, connect your own Firebase project once:
+
+1. In the Firebase console, create a project (Google Analytics can stay off).
+2. Add a **Web app** (the `</>` icon on the project overview). Skip Firebase Hosting. Keep the `firebaseConfig` block it shows.
+3. **Authentication > Sign-in method**: turn on **Google**.
+4. **Authentication > Settings > Authorized domains**: add `cyber-griffith.github.io` (or your own Pages domain).
+5. **Firestore Database > Create database**, production mode, any nearby location.
+6. **Firestore > Rules**: paste the rules below and **Publish**.
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can only read and write their own progress document.
+    match /redline/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'updated', 'v'])
+        && request.resource.data.state is string
+        && request.resource.data.state.size() < 900000;
+    }
+  }
+}
+```
+
+Then on the site, open **Progress**, paste the `firebaseConfig` block into **Sync across devices**, press **Save and connect**, and **Sign in with Google**. Press **Copy setup link for another device** and open that link on your other device, then sign in there with the same Google account.
+
+How it works:
+- The config is kept in each browser only. It is not added to the site code or the repo.
+- The first sign-in on a device uploads what that device already has. Anything already in the cloud is merged in, so nothing is lost: answers keep the copy with more attempts, finished lessons, drills, mock results and baseline results from both devices are kept, and the newest baseline drives the pathway.
+- After that, each save syncs a few seconds later, and coming back to the tab pulls the other device's progress.
+- A mock or baseline that is still in progress stays on the device you started it on.
+- Voice and other settings stay per device.
 
 ## Better narration voices
 

@@ -102,7 +102,8 @@
   R.routes.settings = function (main) {
     const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) R.importProgress(f); } });
     main.append(h('h1', 'Progress and settings'),
-      h('div.panel.stack', h('p', 'Progress is stored in this browser only (localStorage). Your phone and laptop keep separate progress. To move it, export here and import on the other device.'),
+      R.syncPanel ? R.syncPanel() : null,
+      h('div.panel.stack', { style: 'margin-top:18px' }, h('h2', { style: 'margin:0' }, 'Backup'), h('p.small.muted', 'Progress is always saved in this browser. You can also export a file as a backup, or import one on another device.'),
         h('div.row', h('button.btn.primary', { onclick: R.exportProgress }, 'Export progress file'), h('button.btn', { onclick: () => file.click() }, 'Import progress file'), file),
         h('button.btn.warn', { onclick: R.resetAll }, 'Reset all progress')));
   };

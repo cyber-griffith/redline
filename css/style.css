@@ -35,13 +35,15 @@ main{max-width:1180px;margin:0 auto;padding:26px 18px 80px}
 /* Narrower laptops and tablets: brand and countdown share the first row, all tabs get the full second row */
 @media (max-width:1360px){
   .topbar-inner{flex-wrap:wrap;row-gap:8px}
-  .countdown{margin-left:auto}
+  .countdown,.syncpill{margin-left:auto}
+  .syncpill:not([hidden])+.countdown{margin-left:0}
   .nav{order:3;flex:1 1 100%}
 }
 /* Phones: the nav gets its own scrolling row under the brand */
 @media (max-width:700px){
   .topbar-inner{flex-wrap:wrap;gap:6px 12px;padding:8px 12px}
-  .countdown{margin-left:auto}
+  .countdown,.syncpill{margin-left:auto}
+  .syncpill:not([hidden])+.countdown{margin-left:0}
   /* Phones: one swipeable row, with a fade on the side that has more tabs and a thin scrollbar */
   .nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px}
   .nav::-webkit-scrollbar{height:3px}
@@ -308,3 +310,12 @@ main.enter .mini-arc{animation:ringin 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .card.link:hover,.btn.primary:hover{transform:none}
 }
+
+/* Cloud sync pill in the top bar (only shows once Firebase is set up on this browser) */
+.syncpill{flex:0 0 auto;font-size:.78rem;text-decoration:none;color:var(--muted);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.syncpill.good{color:var(--green);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.syncpill.warn{color:var(--amber);border-color:rgba(245,165,36,.4)}
+.syncpill.bad{color:var(--red);border-color:rgba(255,90,95,.45)}
+.syncpill[hidden]{display:none}
+.syncbox textarea{font-family:var(--mono);font-size:.82rem;min-height:120px}
+@media (max-width:700px){.syncpill{font-size:.72rem;padding:3px 8px}}

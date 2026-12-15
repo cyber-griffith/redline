@@ -44,7 +44,7 @@
         h('div.flash-face.flash-front', h('div.tiny.muted', c.deck + '  |  tap to flip'), h('div.q', c.front)),
         h('div.flash-face.flash-back', h('div', c.back), h('div.tiny.muted', { style: 'margin-top:14px' }, c.verified ? 'Checked against: ' : 'Not fully confirmed: ', h('a', { href: c.source, target: '_blank', rel: 'noopener' }, (c.source || '').replace(/^https?:\/\//, '').slice(0, 60))))));
       const grade = (ok) => {
-        if (!cram) { const s = st(c.id); const box = ok ? Math.min(5, s.box + 1) : 1; S.cards[c.id] = { box, due: Date.now() + WAIT_DAYS[box] * DAY }; R.save(); }
+        if (!cram) { const s = st(c.id); const box = ok ? Math.min(5, s.box + 1) : 1; S.cards[c.id] = { box, due: Date.now() + WAIT_DAYS[box] * DAY, at: Date.now() }; R.save(); }
         queue.shift(); if (!ok) queue.push(c); draw();
       };
       main.append(card, h('div.row', { style: 'justify-content:center;margin-top:18px' },
