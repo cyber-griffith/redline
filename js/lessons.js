@@ -56,20 +56,39 @@
     const progress = h('div.progress', { title: 'Jump', onclick: (e) => { const r = progress.getBoundingClientRect(); jump(Math.floor(((e.clientX - r.left) / r.width) * items.length)); } }, bar);
     const playBtn = h('button.btn.primary', { onclick: () => (playing ? pause() : play()) }, 'Play');
     const counter = h('span.small.muted');
-    const voiceSel = h('select', { title: 'Voice', onchange: (e) => { settings.name = e.target.value; R.save(); restartSentence(); } });
+    const voiceSel = h('select', { title: 'Voice', 'aria-label': 'Narration voice', onchange: (e) => { settings.name = e.target.value; settings.picked = true; R.save(); restartSentence(); } });
     const rateSel = h('select', { title: 'Speed', onchange: (e) => { settings.rate = +e.target.value; R.save(); restartSentence(); } },
       [0.8, 0.9, 1, 1.05, 1.15, 1.25, 1.4, 1.6, 1.8].map((r) => h('option', { value: r, selected: r === settings.rate }, r + 'x')));
     const capBox = h('input', { type: 'checkbox', checked: settings.captions, onchange: (e) => { settings.captions = e.target.checked; R.save(); caption.style.display = settings.captions ? '' : 'none'; } });
     caption.style.display = settings.captions ? '' : 'none';
 
+    // Fill the voice picker. The browser hands over its voice list late (Chrome and Edge after the page
+    // loads, Safari sometimes only after a short wait), so this runs now, on the voiceschanged event,
+    // on a short retry timer, and again whenever you open the picker.
+    const NICE = /natural|neural|online|google|premium|enhanced/i;
     function fillVoices() {
-      if (!synth) return;
-      const vs = synth.getVoices().slice().sort((a, b) => (b.lang.startsWith('en') - a.lang.startsWith('en')) || ((/natural|neural|online|google|premium|enhanced/i.test(b.name)) - (/natural|neural|online|google|premium|enhanced/i.test(a.name))) || a.name.localeCompare(b.name));
-      voiceSel.innerHTML = '';
-      voiceSel.append(h('option', { value: '' }, 'Default voice'), vs.map((v) => h('option', { value: v.name, selected: v.name === settings.name }, v.name + ' (' + v.lang + ')')));
+      if (!synth) return 0;
+      const all = synth.getVoices();
+      const vs = all.slice().sort((a, b) => (b.lang.startsWith('en') - a.lang.startsWith('en')) || (NICE.test(b.name) - NICE.test(a.name)) || a.name.localeCompare(b.name));
+      // With no choice made yet, start on the most natural English voice this device has.
+      if (!settings.picked && !settings.name && vs.length) {
+        const best = vs.find((v) => v.lang.startsWith('en') && /natural|neural/i.test(v.name)) || vs.find((v) => v.lang.startsWith('en') && NICE.test(v.name));
+        if (best) settings.name = best.name;
+      }
+      const had = voiceSel.value;
+      voiceSel.replaceChildren(h('option', { value: '' }, 'Default voice'), ...vs.map((v) => h('option', { value: v.name }, v.name + ' (' + v.lang + ')')));
+      voiceSel.value = vs.some((v) => v.name === settings.name) ? settings.name : '';
+      if (voiceSel.value !== had && playing) restartSentence();
+      return vs.length;
     }
-    // Chrome and Edge load voices after the page starts, so refill the list when they arrive.
-    if (synth) { fillVoices(); synth.onvoiceschanged = fillVoices; }
+    let voiceTries = 0, voiceTimer = null;
+    const onVoices = () => fillVoices();
+    if (synth) {
+      if (synth.addEventListener) synth.addEventListener('voiceschanged', onVoices); else synth.onvoiceschanged = onVoices;
+      (function retry() { if (fillVoices() || ++voiceTries > 20) return; voiceTimer = setTimeout(retry, 250); })();
+      voiceSel.addEventListener('focus', onVoices);
+      voiceSel.addEventListener('mousedown', () => { if (voiceSel.options.length < 2) fillVoices(); });
+    }
 
     function slideView(s) {
       const kicker = h('div.kicker', 'Lesson ' + L.id + '  |  ' + L.title);
@@ -183,6 +202,6 @@
       if (e.ctrlKey || e.metaKey || e.altKey || /^(SELECT|INPUT|TEXTAREA)$/.test(tag)) return;
       if (e.code === 'Space' && /^(BUTTON|A|SUMMARY)$/.test(tag)) return; // let Space press the focused control
       if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); } if (e.key === 'ArrowRight') jump(idx + 1); if (e.key === 'ArrowLeft') jump(idx - 1); };
-    R.cleanup = () => { pause(); document.onkeydown = null; if (synth) synth.onvoiceschanged = null; };
+    R.cleanup = () => { pause(); document.onkeydown = null; clearTimeout(voiceTimer); if (synth && synth.removeEventListener) synth.removeEventListener('voiceschanged', onVoices); };
   };
 })();
