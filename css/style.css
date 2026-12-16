@@ -392,3 +392,40 @@ button.file.on{border-color:var(--teal)} button.file.seen:not(.on){opacity:.7}
 .bubble.buddy{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.35)}
 .arenadone{text-align:center;margin-top:14px} .arenadone .row{justify-content:center}
 @media (max-width:700px){.pm{grid-template-columns:1fr}.files{flex-direction:row;overflow-x:auto}button.file{flex:0 0 auto;max-width:70vw}}
+
+/* ---------- lesson extras ---------- */
+.story{background:linear-gradient(135deg,rgba(45,212,191,.10),rgba(96,165,250,.06));border:1px solid rgba(45,212,191,.35);border-radius:14px;padding:16px 18px;animation:pop .5s ease both}
+.story p{margin:.4em 0 0;font-size:clamp(.95rem,2vw,1.25rem);line-height:1.5}
+.story-tag,.note-tag{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0b1220;background:var(--teal);border-radius:999px;padding:3px 10px}
+.rmf{margin-top:14px;font-size:clamp(.9rem,1.8vw,1.1rem);color:var(--muted);border-left:3px solid var(--amber);padding-left:12px;animation:pop .5s .5s ease both}
+.rmf b{color:var(--amber)}
+.hookcard{text-align:center;animation:pop .6s ease both}
+.hookname{font-size:clamp(2rem,6vw,4rem);font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,var(--amber),#fff,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hookexp{font-size:clamp(1rem,2.2vw,1.4rem);margin:10px 0}
+.notecard{border:2px dashed var(--amber);border-radius:16px;padding:20px 22px;background:rgba(245,165,36,.06);animation:pop .5s ease both}
+.note-tag{background:var(--amber)}
+.noteline{font-size:clamp(1.15rem,2.8vw,1.8rem);font-weight:800;margin-top:10px;line-height:1.3}
+.pairs{display:grid;gap:10px}
+.pair{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 14px;opacity:0;animation:pop .45s ease forwards}
+.pair-terms{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:clamp(.95rem,2vw,1.2rem)}
+.pair .vs{font-size:.7rem;font-weight:800;color:#0b1220;background:var(--muted);border-radius:999px;padding:1px 7px}
+.taps{display:grid;gap:10px;margin-top:8px}
+.taprow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}
+.taprow.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.07)}
+.taprow.no{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.07)}
+.taprow .btn.on{outline:2px solid var(--teal)}
+.taprow .btn.good{border-color:var(--good,#34d399)}
+.taprow .bad{color:#fca5a5}
+textarea.explain-in{width:100%;margin-top:10px;background:rgba(255,255,255,.04);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:vertical}
+ol.worksteps{margin:12px 0 0;padding-left:22px;display:grid;gap:6px}
+ol.worksteps li{animation:pop .35s ease both}
+.opt.picked{outline:2px solid var(--teal)}
+.opt.meh{border-color:var(--amber);background:rgba(245,165,36,.1)}
+.cheat h2{margin:0 0 6px}
+.cheat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cheat h4{margin:10px 0 4px;color:var(--teal);text-transform:uppercase;font-size:.75rem;letter-spacing:.1em}
+.cheat ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.92rem}
+.cheat ul.traps li::marker{color:var(--amber)}
+.check-overlay .cheat ul{list-style:disc}
+@media (max-width:900px){.cheat-grid{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#000}header,nav,.noprint,footer{display:none!important}.panel{border:none;background:none;box-shadow:none}.cheat h4{color:#000}.cheat-grid{grid-template-columns:1fr 1fr 1fr;gap:10px}.cheat ul{font-size:10pt}}

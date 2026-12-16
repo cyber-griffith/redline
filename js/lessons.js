@@ -27,12 +27,43 @@
   }
   const splitSentences = (t) => (t.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [t]).map((s) => s.trim()).filter(Boolean).reduce((a, s) => a.concat(chunk(s)), []);
 
+  /* Build one lesson's timeline. A segment plays as: its first slide, a real-world story, the rest of its slides,
+     a flow diagram, a memory hook, a "write this down" line, a hands-on check, the knowledge check, then an
+     explain-it-back prompt. The lesson opens with a warm-up of questions you missed before (spaced review) and
+     ends with look-alike pairs, a worked exam question, a short scenario, recall from earlier sections, and a cheat sheet. */
+  function buildTimeline(L, X) {
+    const items = [], segs = X.segments || [];
+    const warm = R.dueReview ? R.dueReview(L.id, 2) : [];
+    warm.forEach((q, i) => items.push({ kind: 'recall', q, label: 'Warm-up: one you missed before', si: 0, n: i }));
+    L.segments.forEach((seg, si) => {
+      const x = segs[si] || {};
+      seg.slides.forEach((s, k) => {
+        items.push({ kind: 'slide', s, si });
+        if (k === 0 && x.story) items.push({ kind: 'slide', si, s: { layout: 'story', title: x.story.title, text: x.story.text, rmf: x.story.rmf, narration: x.story.title + '. ' + x.story.text + (x.story.rmf ? ' On the job: ' + x.story.rmf : '') } });
+      });
+      if (x.flow) items.push({ kind: 'slide', si, s: { layout: 'flow', title: x.flow.title, steps: x.flow.steps, narration: x.flow.title + '. ' + x.flow.steps.map((t, i) => 'Step ' + (i + 1) + ': ' + t.replace(/[.!?]?$/, '.')).join(' ') } });
+      if (x.hook) items.push({ kind: 'slide', si, s: { layout: 'hook', title: 'Memory hook', name: x.hook.name, expand: x.hook.expand, why: x.hook.why, narration: 'Memory hook: ' + x.hook.name + '. ' + x.hook.expand + ' ' + (x.hook.why || '') } });
+      if (x.note) items.push({ kind: 'slide', si, s: { layout: 'note', title: 'Key line', note: x.note, narration: 'Write this down. ' + x.note } });
+      if (x.tap) items.push({ kind: 'tap', t: x.tap, si });
+      if (seg.check) items.push({ kind: 'check', c: seg.check, si });
+      if (x.explain) items.push({ kind: 'explain', e: x.explain, si });
+    });
+    const last = L.segments.length - 1;
+    if (X.pairs && X.pairs.length) items.push({ kind: 'slide', si: last, s: { layout: 'pairs', title: "Don't mix these up", pairs: X.pairs, narration: "Don't mix these up. " + X.pairs.map((p) => p.a + ' versus ' + p.b + ': ' + p.tell.replace(/[.!?]?$/, '.')).join(' ') } });
+    if (X.worked) items.push({ kind: 'worked', w: X.worked, si: last });
+    if (X.scenario) items.push({ kind: 'scenario', sc: X.scenario, si: last });
+    (R.interleave ? R.interleave(L.id, 2) : []).forEach((q) => items.push({ kind: 'recall', q, label: 'Recall from ' + q.sub, si: last }));
+    if (X.cheat) items.push({ kind: 'cheat', ch: X.cheat, si: last });
+    return items;
+  }
+
   R.routes.lessons = function (main) {
     const done = S.lessons;
     const total = LESSONS.length, finished = LESSONS.filter((l) => done[l.id]).length;
     const mins = LESSONS.reduce((a, l) => a + (l.minutes || 0), 0);
     main.append(h('h1', 'Narrated lessons'),
       h('p.muted', total + ' lessons, one per official subsection, about ' + Math.round(mins / 60 * 10) / 10 + ' hours of narration. Slides advance on their own while the voice reads, with captions and a knowledge check after each segment. You have finished ' + finished + '.'),
+      R.PLUS_INDEX && Object.keys(R.PLUS_INDEX).length ? h('div.row', h('a.btn', { href: '#/cheats' }, 'Cheat sheets'), h('span.small.muted', 'Each lesson now has real-world stories, memory hooks, hands-on checks, a worked exam question and a cheat sheet.')) : null,
       ...R.Q.domains.map((d) => h('div', { style: 'margin:22px 0' },
         h('h2', R.chip(d.n, 'Domain ' + d.n), ' ', d.name),
         h('div.grid.g2.lesson-list', LESSONS.filter((l) => l.domain === d.n).map((l) =>
@@ -44,9 +75,16 @@
   R.routes.lesson = function (main, args) {
     const L = LESSONS.find((l) => l.id === args[0]);
     if (!L) return R.go('#/lessons');
-    // Flatten into a timeline: slides, with a check after each segment.
-    const items = [];
-    L.segments.forEach((seg, si) => { seg.slides.forEach((s) => items.push({ kind: 'slide', s, si })); if (seg.check) items.push({ kind: 'check', c: seg.check, si }); });
+    // The extras for each lesson (stories, memory hooks, hands-on checks, cheat sheet) are a separate file per section,
+    // fetched the first time that lesson opens, so the site stays quick to load on a phone.
+    if (R.PLUS_INDEX[L.id] && !R.PLUS[L.id]) {
+      const here = location.hash; main.append(h('h1', L.id + '  ' + L.title), h('p.muted', 'Loading the lesson...'));
+      R.loadPlus(L.id).then(() => { if (location.hash === here) { main.replaceChildren(); R.routes.lesson(main, args); } },
+        () => { if (location.hash === here) { main.replaceChildren(); R.PLUS[L.id] = {}; R.routes.lesson(main, args); } });
+      return;
+    }
+    const X = R.PLUS[L.id] || {};
+    const items = buildTimeline(L, X);
     const slideCount = items.filter((x) => x.kind === 'slide').length;
     let idx = 0, sent = 0, playing = false, utter = null, timer = null, token = 0;
 
@@ -97,6 +135,10 @@
       else if (s.layout === 'compare') body = h('div.cmp', [s.left, s.right].map((c) => h('div', h('h4', c.label), h('ul', c.items.map((t, i) => h('li', { style: 'animation-delay:' + (0.3 + i * 0.25) + 's' }, t))))));
       else if (s.layout === 'flow') body = h('div.flow', s.steps.map((t, i) => h('div.step', { style: 'animation-delay:' + i * 0.35 + 's' }, h('b', 'STEP ' + (i + 1)), t)));
       else if (s.layout === 'example') body = [h('div.example', s.scenario), s.takeaway ? h('div.takeaway', s.takeaway) : null];
+      else if (s.layout === 'story') body = [h('div.story', h('span.story-tag', 'Picture it'), h('p', s.text)), s.rmf ? h('div.rmf', h('b', 'On the job: '), s.rmf) : null];
+      else if (s.layout === 'hook') body = h('div.hookcard', h('div.hookname', s.name), h('div.hookexp', s.expand), s.why ? h('div.small.muted', s.why) : null);
+      else if (s.layout === 'note') body = h('div.notecard', h('span.note-tag', 'Write this down'), h('div.noteline', s.note));
+      else if (s.layout === 'pairs') body = h('div.pairs', s.pairs.map((p, i) => h('div.pair', { style: 'animation-delay:' + (0.2 + i * 0.4) + 's' }, h('div.pair-terms', h('b', p.a), h('span.vs', 'vs'), h('b', p.b)), h('div.small', p.tell))));
       else body = h('ul', (s.bullets || []).map((t, i) => h('li', { style: 'animation-delay:' + (0.2 + i * 0.45) + 's' }, t)));
       return h('div.slide', kicker, h('h2', s.title), body);
     }
@@ -116,14 +158,16 @@
       return box;
     }
 
+    function cont() { idx++; sent = 0; render(); if (idx < items.length) play(); }
     function render() {
       stage.innerHTML = '';
       if (idx >= items.length) { finish(); return; }
       const it = items[idx];
-      stage.append(it.kind === 'slide' ? slideView(it.s) : checkView(it.c), caption);
+      const view = it.kind === 'slide' ? slideView(it.s) : it.kind === 'check' ? checkView(it.c) : R.lessonViews[it.kind](it, cont, speak, L);
+      stage.append(view, caption);
       bar.style.width = R.pct(idx, items.length) + '%';
       const slideNo = items.slice(0, idx + 1).filter((x) => x.kind === 'slide').length;
-      counter.textContent = it.kind === 'slide' ? 'Slide ' + slideNo + ' of ' + slideCount : 'Knowledge check';
+      counter.textContent = it.kind === 'slide' ? 'Slide ' + slideNo + ' of ' + slideCount : (R.lessonViews.label[it.kind] || 'Knowledge check');
       caption.textContent = '';
     }
 
@@ -184,6 +228,7 @@
       const i = LESSONS.indexOf(L), next = LESSONS[i + 1];
       stage.append(h('div.slide', h('div.kicker', 'Lesson complete'), h('h2', L.id + ' ' + L.title),
         h('div.row', h('button.btn', { onclick: () => jump(0) }, 'Watch again'),
+          X.cheat ? h('button.btn', { onclick: () => R.go('#/cheat/' + L.id) }, 'Cheat sheet') : null,
           h('button.btn', { onclick: () => R.runPractice('Subsection ' + L.id, R.Q.questions.filter((q) => q.sub === L.id).map((q) => q.id)) }, 'Drill ' + L.id + ' questions'),
           R.hasArena && R.hasArena(L.id) ? h('button.btn', { onclick: () => R.go('#/play/' + L.id) }, 'Play the ' + L.id + ' scenarios') : null,
           next ? h('button.btn.primary', { onclick: () => R.go('#/lesson/' + next.id) }, 'Next: ' + next.id) : null)));
@@ -196,7 +241,8 @@
       h('div.panel.row', { style: 'margin-top:12px' }, h('span.small', 'Voice'), voiceSel, h('span.small', 'Speed'), rateSel, h('label.inline.small', capBox, 'Captions'),
         h('span.tiny.muted', synth ? 'Voices come from your device. Microsoft Edge offers the most natural ones (look for "Natural" or "Online" in the name); Chrome has "Google" voices.' : 'This browser has no speech engine, so slides advance on a reading timer with captions.')),
       h('details.panel', { style: 'margin-top:12px' }, h('summary', 'Read the full transcript'),
-        L.segments.map((seg, i) => h('div', h('h3', 'Segment ' + (i + 1)), seg.slides.map((s) => h('p', h('strong', s.title + '. '), s.narration))))));
+        L.segments.map((seg, i) => h('div', h('h3', 'Segment ' + (i + 1)), items.filter((x) => x.kind === 'slide' && x.si === i).map((x) => h('p', h('strong', x.s.title + '. '), x.s.narration))))),
+      X.cheat ? h('div.row', { style: 'margin-top:12px' }, h('a.btn', { href: '#/cheat/' + L.id }, 'Cheat sheet for ' + L.id), h('a.btn', { href: '#/cheats' }, 'All cheat sheets')) : null);
     render();
     document.onkeydown = (e) => {
       const tag = (e.target && e.target.tagName) || '';

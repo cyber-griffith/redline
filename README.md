@@ -15,6 +15,7 @@ A study site for the ISC2 AI Security Certification pilot exam (Jan 14, 2027). P
 | Mock exams | Two separate 160-question, 3-hour exams with no shared questions, weighted 16 / 27 / 30 / 29 / 31 / 27 like the real outline. |
 | Weak spots | Accuracy by domain and subsection, plus a 20-question set built from your weakest areas. |
 | Catch-up | When a subsection drill goes badly (under 70 percent), the results page and your pathway offer a catch-up for that section: the questions you missed, memory hooks, look-alike pairs, the traps the exam sets, a hands-on sorting exercise, then a fresh retry set. |
+| Lesson extras | Inside every narrated lesson: a real-world story with an on-the-job angle, flow diagrams, memory hooks, a "write this down" line, a hands-on sort, an explain-it-back prompt, look-alike pairs, a worked exam question, a short "your call" scenario, a warm-up of questions you missed before, recall from earlier sections, and a one-screen cheat sheet (#/cheats). |
 | Arena | Five interactive modes per section: you own AI risk at a company (approve, block or add controls and see what happens), red vs blue (break a system, then guard it), an incident postmortem with emails and logs, a boss fight against a skeptical executive, and a study buddy you argue out of trap answers. |
 | Deep bank | A second question bank kept apart from the 332: knowledge checks, exam-tip questions and trap questions per subsection. Its answers don't change your main accuracy stats. |
 | Cloud sync (optional) | Sign in with Google on your phone and your computer and the same progress, baseline and pathway show on both. Uses your own free Firebase project; without it, everything still saves in the browser. |
@@ -54,6 +55,8 @@ js/flashcards.js    Leitner boxes: right answers move a card up a box, misses se
 js/sandbox.js       The injection lab: a pattern-based simulator plus the optional Ollama live mode.
 js/path.js          The baseline exam, its results page and the study pathway built from them.
 js/catchup.js       The catch-up page for a section (#/fix/2.2), the deep bank page (#/deep) and the retry sets.
+js/lessonplus.js    The lesson extras: hands-on sorts, explain-it-back, worked examples, scenarios, spaced review, recall and cheat sheets.
+                    Each lesson's extras live in data/plus/<section>.js (index in data/plus.js) and load when that lesson opens.
 js/arena.js         The Arena hub (#/arena) and the five scenario modes for each section (#/play/2.2/officer and so on).
 js/sync.js          Optional Firebase sync: Google sign-in, merging phone and computer progress, the Progress panel.
 js/app.js           The home dashboard and progress page, then starts the router.
