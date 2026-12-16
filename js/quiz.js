@@ -60,6 +60,8 @@
           draw();
         }),
         answered ? h('div.explain' + (res.ok ? '' : '.bad'), h('strong', res.ok ? 'Correct. ' : 'Not quite. '), q.why) : null,
+        // Deep-bank questions carry a takeaway: the exam habit (tip) or how the trap works (trap).
+        answered && q.note ? h('div.explain.note', h('strong', q.kind === 'trap' ? 'The trap: ' : q.kind === 'tip' ? 'Exam tip: ' : 'Remember: '), q.note) : null,
         h('div.row', { style: 'margin-top:16px' },
           ss.i > 0 ? h('button.btn', { onclick: () => { ss.i--; draw(); } }, 'Back') : null,
           answered ? h('button.btn.primary', { onclick: () => { ss.i++; draw(); } }, ss.i + 1 < ss.ids.length ? 'Next question' : 'See results') : h('span.muted.small', 'Pick the BEST answer. Every option gets an explanation once you answer.'))
@@ -74,18 +76,30 @@
       document.onkeydown = null;
       const done = Object.keys(ss.results);
       const right = done.filter((id) => ss.results[id].ok).length;
+      if (ss.onDone && !ss.doneCalled && done.length) { ss.doneCalled = true; try { ss.onDone(right, done.length); } catch (e) {} }
       const bySub = {};
       done.forEach((id) => { const q = R.byId[id]; const b = (bySub[q.sub] = bySub[q.sub] || { a: 0, c: 0 }); b.a++; if (ss.results[id].ok) b.c++; });
       const missed = done.filter((id) => !ss.results[id].ok);
       main.append(h('div.panel.stack', h('h2', ss.title + ': results'),
         h('div.tile-num', right + ' / ' + done.length + '  (' + R.pct(right, done.length) + '%)'),
         h('table', h('tr', h('th', 'Subsection'), h('th', 'Score')), Object.keys(bySub).sort().map((k) => h('tr', h('td', k), h('td', bySub[k].c + ' / ' + bySub[k].a)))),
-        h('div.row', missed.length ? h('button.btn.primary', { onclick: () => R.runPractice('Retry the ones you missed', missed) }, 'Retry the ' + missed.length + ' you missed') : null,
+        catchupPanel(bySub),
+        h('div.row', missed.length ? h('button.btn' + (weakSubs(bySub).length ? '' : '.primary'), { onclick: () => R.runPractice('Retry the ones you missed', missed) }, 'Retry the ' + missed.length + ' you missed') : null,
           h('button.btn', { onclick: () => R.go('#/practice') }, 'Back to practice'), h('button.btn', { onclick: () => R.go('#/weak') }, 'See weak spots'))));
     }
     draw();
     R.cleanup = () => { document.onkeydown = null; };
   };
+
+  // After a set, any subsection under 70% (3 or more answers) gets a way forward: the catch-up module and a fresh set.
+  function weakSubs(bySub) { return Object.keys(bySub).filter((k) => bySub[k].a >= 3 && bySub[k].c / bySub[k].a < 0.7 && (R.hasCatchup(k) || R.bank2For(k).length)); }
+  function catchupPanel(bySub) {
+    const subs = weakSubs(bySub); if (!subs.length) return null;
+    return h('div.panel.pathcta', h('div', h('h3', 'Turn this around'), h('p.small.muted', 'Under 70% on ' + subs.join(', ') + '. Next: memory hooks, the traps, a quick hands-on sort, then a fresh set of questions you have not seen.')),
+      h('div.row', ...subs.slice(0, 3).map((k, i) => R.hasCatchup(k)
+        ? h('button.btn' + (i ? '' : '.primary'), { onclick: () => R.go('#/fix/' + k) }, 'Catch-up ' + k)
+        : h('button.btn' + (i ? '' : '.primary'), { onclick: () => R.startRetry(k, 12) }, 'Fresh set ' + k))));
+  }
 
   /* ---------- practice picker ---------- */
   R.routes.practice = function (main) {
@@ -116,6 +130,8 @@
           h('div.row', { style: 'margin-top:10px' }, h('button.btn.primary.sm', { onclick: () => start((q) => q.domain === d.n, 'Domain ' + d.n + ' quiz') }, 'Start domain quiz')),
           h('div.row', { style: 'margin-top:10px' }, subs.map((k) => h('button.btn.sm.ghost', { title: 'Practice subsection ' + k, onclick: () => start((q) => q.sub === k, 'Subsection ' + k) }, k + (sub[k].a ? ' ' + R.pct(sub[k].c, sub[k].a) + '%' : '')))));
       })),
+      R.BANK2.length ? h('div.panel.pathcta', { style: 'margin-top:18px' }, h('div', h('h3', 'Deep bank: ' + R.BANK2.length + ' more questions'), h('p.small.muted', 'A second bank kept apart from these 332: knowledge checks, exam-tip questions and traps written to stump you, by subsection.')),
+        h('button.btn.primary', { onclick: () => R.go('#/deep') }, 'Open the deep bank')) : null,
       h('div.panel', { style: 'margin-top:18px' }, h('h3', 'Mixed set'), h('p.muted.small', 'Questions from all six domains, weighted like the real exam.'),
         h('button.btn.primary', { onclick: () => start(() => true, 'Mixed practice') }, 'Start mixed set'))
     );
@@ -139,7 +155,8 @@
         h('table', h('tr', h('th', 'Sub'), h('th', 'Accuracy'), h('th', 'Seen'), h('th', '')),
           Object.keys(sub).sort().map((k) => { const s = sub[k]; const p = R.pct(s.c, s.a);
             return h('tr', h('td', R.chip(s.domain, k)), h('td', s.a ? h('div', p + '%  (' + s.c + '/' + s.a + ')', R.meter(p)) : h('span.muted', 'Not tried')), h('td', s.seen + '/' + s.total),
-              h('td', h('button.btn.sm', { onclick: () => R.runPractice('Subsection ' + k, R.Q.questions.filter((q) => q.sub === k).map((q) => q.id)) }, 'Drill')));
+              h('td', h('div.row', h('button.btn.sm', { onclick: () => R.runPractice('Subsection ' + k, R.Q.questions.filter((q) => q.sub === k).map((q) => q.id)) }, 'Drill'),
+                R.hasCatchup(k) ? h('button.btn.sm' + (s.a && p < 70 ? '.primary' : '.ghost'), { onclick: () => R.go('#/fix/' + k) }, 'Catch-up') : null)));
           }))));
   };
 

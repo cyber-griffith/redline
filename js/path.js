@@ -188,6 +188,7 @@
 
   function buildPlan() {
     const manual = (P().manual = P().manual || {});
+    const since0 = P().since || 0;
     const doms = R.Q.domains.map((d) => {
       const lv = levelFor(d.n);
       const gap = 1 - (lv.acc === null ? 0.5 : smooth(Math.round(lv.acc * lv.a), lv.a));
@@ -216,6 +217,8 @@
           if (lesson) add('lesson-' + k, 'Lesson', 'Lesson ' + k + ': ' + lesson.title, lesson.minutes || 6, () => R.go('#/lesson/' + k), S.lessons[k]);
           add('set-' + k, 'Practice', 'Subsection ' + k + ' set: 8 questions', 10,
             () => R.runPractice('Subsection ' + k, setFor((q) => q.sub === k, 8)), answeredSince((q) => q.sub === k) >= 8);
+          // Struggled here (under 70% on 4 or more answers)? Add the catch-up module with its fresh retry set.
+          if (R.hasCatchup(k) && s.a >= 4 && s.c / s.a < 0.7) add('fix-' + k, 'Catch-up', 'Catch-up ' + k + ': memory hooks, traps, a hands-on sort and a fresh retry set', 20, () => R.go('#/fix/' + k), (S.fix || {})[k] && S.fix[k].at >= since0);
           if (lv.level === 'focus') {
             const drill = window.REDLINE_HANDS.find((x) => x.sub === k);
             if (drill) add('drill-' + drill.id, 'Hands-on', 'Drill: ' + drill.title, 8, () => R.go('#/drill/' + drill.id), S.hands[drill.id]);
