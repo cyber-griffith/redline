@@ -40,6 +40,7 @@
     if (v) u.voice = v; u.rate = vs.rate || 1.05;
     synth.speak(u);
   }
+  R.speak = speak;
   const say = (label, text) => h('button.btn.sm.ghost', { onclick: () => speak(text), title: 'Read it to me' }, '▶ ' + label);
 
   /* ---------- the catch-up page: #/fix/<sub> ---------- */
@@ -116,7 +117,8 @@
         step(3, 'Look-alikes', 'The exam puts these side by side and asks for the one that fits.', h('div.grid.g2', ...pairs)),
         step(4, 'Traps the exam sets', 'Answers that sound right and lose. Learn the pattern, not the question.', h('div.grid.g2', ...traps)),
         C.sort ? step(5, 'Hands-on: sort it', C.sort.prompt, sortBox) : null,
-        step(C.sort ? 6 : 5, 'Prove it', 'A fresh set on ' + sub + ': knowledge checks, exam-tip questions and traps.', retry)));
+        step(C.sort ? 6 : 5, 'Prove it', 'A fresh set on ' + sub + ': knowledge checks, exam-tip questions and traps.', retry),
+        R.hasArena && R.hasArena(sub) ? step(C.sort ? 7 : 6, 'Play it', 'Use ' + sub + ' the way the job does: own the risk call, attack and defend, investigate, and argue your case.', h('button.btn.primary', { onclick: () => R.go('#/play/' + sub) }, 'Open the ' + sub + ' arena')) : null));
     R.cleanup = () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
   };
 

@@ -9,7 +9,7 @@
   const CFG_KEY = 'redline.firebase';
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
   // Settings (like the narration voice) differ per device, so they stay local and are never synced.
-  const SYNCED = ['q', 'lessons', 'hands', 'cards', 'mocks', 'sandbox', 'baseline', 'path', 'fix'];
+  const SYNCED = ['q', 'lessons', 'hands', 'cards', 'mocks', 'sandbox', 'baseline', 'path', 'fix', 'arena'];
 
   /* ---------- merge: combine two copies of progress without losing either one ---------- */
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -30,6 +30,8 @@
     out.sandbox = byKey(L.sandbox, C.sandbox, (x, y) => ({ wins: Math.max(num(obj(x).wins), num(obj(y).wins)), tries: Math.max(num(obj(x).tries), num(obj(y).tries)) }));
     // Catch-up modules: keep the newest finished retry on either device.
     out.fix = byKey(L.fix, C.fix, (x, y) => later(x, y, (f) => obj(f).at));
+    // Scenario modes: keep the best score and the newest play.
+    out.arena = byKey(L.arena, C.arena, (x, y) => Object.assign({}, later(x, y, (a) => obj(a).at), { best: Math.max(num(obj(x).best), num(obj(y).best)) }));
     // Flashcards: the most recent review wins (older saves have no time, so fall back to the later due date).
     out.cards = byKey(L.cards, C.cards, (x, y) => (num(obj(y).at) !== num(obj(x).at) ? later(x, y, (c) => obj(c).at) : later(x, y, (c) => obj(c).due)));
     // Mock exams: every finished attempt from both devices and the newest result.

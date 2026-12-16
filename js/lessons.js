@@ -185,6 +185,7 @@
       stage.append(h('div.slide', h('div.kicker', 'Lesson complete'), h('h2', L.id + ' ' + L.title),
         h('div.row', h('button.btn', { onclick: () => jump(0) }, 'Watch again'),
           h('button.btn', { onclick: () => R.runPractice('Subsection ' + L.id, R.Q.questions.filter((q) => q.sub === L.id).map((q) => q.id)) }, 'Drill ' + L.id + ' questions'),
+          R.hasArena && R.hasArena(L.id) ? h('button.btn', { onclick: () => R.go('#/play/' + L.id) }, 'Play the ' + L.id + ' scenarios') : null,
           next ? h('button.btn.primary', { onclick: () => R.go('#/lesson/' + next.id) }, 'Next: ' + next.id) : null)));
     }
 

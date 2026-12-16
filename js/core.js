@@ -10,6 +10,7 @@
   R.BANK2 = Array.isArray(window.REDLINE_BANK2) ? window.REDLINE_BANK2 : [];
   R.BANK2.forEach((q) => (R.byId[q.id] = q));
   R.CATCHUP = window.REDLINE_CATCHUP || {};
+  R.ARENA = window.REDLINE_ARENA || {};
   R.EXAM_DATE = new Date('2027-01-14T08:00:00');
 
   /* ---------- tiny DOM helper: h('div.class', {attrs}, children) ---------- */
@@ -40,7 +41,7 @@
 
   /* ---------- saved progress ---------- */
   const KEY = 'redline.v1';
-  const blank = () => ({ q: {}, lessons: {}, hands: {}, cards: {}, mocks: {}, settings: {}, sandbox: {}, baseline: {}, path: {}, fix: {} });
+  const blank = () => ({ q: {}, lessons: {}, hands: {}, cards: {}, mocks: {}, settings: {}, sandbox: {}, baseline: {}, path: {}, fix: {}, arena: {} });
   // Keep only the known sections, and only when each one is a plain object, so a damaged or hand-edited file cannot break the app.
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   function clean(obj) {
