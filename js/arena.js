@@ -29,7 +29,14 @@
   const say = (text) => h('button.btn.sm.ghost', { onclick: () => R.speak && R.speak(text), title: 'Read it to me' }, '▶ Read it to me');
   const stars = (n, of) => h('span.stars', { 'aria-label': n + ' of ' + of }, ...Array.from({ length: of }, (_, i) => h('span' + (i < n ? '.on' : ''), '★')));
   const header = (sub, m) => h('div.spread', h('div', h('a.small', { href: '#/play/' + sub }, 'All modes for ' + sub), h('h1', h('span.modeicon', m.icon), ' ' + m.name)), R.chip(+sub[0], sub + ' ' + lessonTitle(sub)));
-  R.hasArena = (sub) => !!R.ARENA[sub];
+  R.hasArena = (sub) => !!(R.ARENA_INDEX[sub] || R.ARENA[sub]);
+  // Each section's scenarios are a separate file, fetched the first time that section is opened.
+  const loading = {};
+  R.loadArena = (sub) => loading[sub] || (loading[sub] = new Promise((ok, fail) => {
+    if (R.ARENA[sub]) return ok();
+    const s = document.createElement('script'); s.src = 'data/arena/' + sub + '.js';
+    s.onload = () => ok(); s.onerror = () => { delete loading[sub]; fail(); }; document.head.append(s);
+  }));
 
   function finishPanel(sub, k, score, max, msg, extra) {
     record(sub, k, score, max);
@@ -233,6 +240,12 @@
   /* ---------- pages ---------- */
   R.routes.play = function (main, args) {
     const sub = args[0], k = (args[1] || '').split('?')[0]; const D = R.ARENA[sub];
+    if (!D && R.ARENA_INDEX[sub]) {
+      const here = location.hash; main.append(h('h1', 'Arena'), h('p.muted', 'Loading the ' + sub + ' scenarios...'));
+      R.loadArena(sub).then(() => { if (location.hash === here) { main.replaceChildren(); R.routes.play(main, args); } },
+        () => { if (location.hash === here) main.append(h('p', 'Could not load the scenarios. Check your connection and try again.'), h('button.btn', { onclick: () => R.go(here) }, 'Try again')); });
+      return;
+    }
     if (!D) { main.append(h('h1', 'Arena'), h('p.muted', 'The interactive modes for ' + sub + ' are on the way. The catch-up page and the deep bank already cover it.'), h('div.row', h('a.btn', { href: '#/arena' }, 'All sections'), R.hasCatchup && R.hasCatchup(sub) ? h('a.btn.primary', { href: '#/fix/' + sub }, 'Catch-up ' + sub) : null)); return; }
     if (k && RUN[k] && D[k]) { main.append(header(sub, modeOf(k))); RUN[k](main, sub, D[k]); R.cleanup = () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); }; return; }
     main.append(h('div.spread', h('div', h('a.small', { href: '#/arena' }, 'Arena'), h('h1', sub + ' ' + lessonTitle(sub))), R.chip(+sub[0], 'Domain ' + sub[0])),
@@ -246,12 +259,12 @@
   };
 
   R.routes.arena = function (main) {
-    const subs = Object.keys(R.ARENA).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const subs = Object.keys(Object.assign({}, R.ARENA_INDEX, R.ARENA)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const played = Object.keys(A()).length;
     main.append(h('h1', 'Arena'),
       h('p.muted', 'Hands-on scenarios for each section. You own AI risk at a company, attack and then defend a system, investigate an incident, defend your call to an executive, and argue a study buddy out of the trap answers. ' + (played ? 'You have played ' + played + ' so far.' : '')),
       subs.length ? h('div.grid.g3', ...subs.map((k) => {
-        const done = MODES.filter((m) => rec(k, m.k)).length; const n = MODES.filter((m) => R.ARENA[k][m.k]).length;
+        const done = MODES.filter((m) => rec(k, m.k)).length; const n = (R.ARENA_INDEX[k] || MODES.filter((m) => R.ARENA[k] && R.ARENA[k][m.k]).map((m) => m.k)).length;
         return h('div.card.link', { onclick: () => R.go('#/play/' + k), style: '--acc:var(--d' + k[0] + ')' }, h('div.stripe', { style: 'background:var(--d' + k[0] + ')' }),
           h('div.spread', R.chip(+k[0], k), h('span.small.muted', done + ' / ' + n + ' played')), h('div', { style: 'margin:6px 0' }, lessonTitle(k)), R.meter(R.pct(done, n)));
       })) : h('p', 'No scenarios yet.'));

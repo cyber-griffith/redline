@@ -40,8 +40,9 @@ index.html          The page shell: top navigation and a <main> area. Loads the 
 css/style.css       All styling: dark theme, domain colors, slide animations, the player bar, cards.
 data/*.js           The content, as JavaScript objects: questions.js (332 questions and the two fixed mock lists),
                     lessons.js (41 lessons), handson.js (42 drills), flashcards.js (129 cards).
-                    bank2.js (the deep bank), catchup.js (catch-up modules) and arena.js (scenarios), both generated from
-                    one source file per section that is kept outside the site.
+                    bank2.js (the deep bank) and catchup.js (catch-up modules) are generated from one source file
+                    per section that is kept outside the site. arena.js is a small index of the scenarios; each
+                    section's scenarios live in data/arena/<section>.js and load only when that section is opened.
 js/core.js          Shared helpers: h() builds HTML elements, saved progress in localStorage, accuracy stats,
                     the weak-spot picker, and a tiny router that reads the part after # in the address.
 js/quiz.js          Practice sessions with instant feedback, review missed, the weak-spot page, and the mock exams

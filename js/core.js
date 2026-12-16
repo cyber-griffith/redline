@@ -10,7 +10,7 @@
   R.BANK2 = Array.isArray(window.REDLINE_BANK2) ? window.REDLINE_BANK2 : [];
   R.BANK2.forEach((q) => (R.byId[q.id] = q));
   R.CATCHUP = window.REDLINE_CATCHUP || {};
-  R.ARENA = window.REDLINE_ARENA || {};
+  R.ARENA = window.REDLINE_ARENA = window.REDLINE_ARENA || {}; R.ARENA_INDEX = window.REDLINE_ARENA_INDEX || {};
   R.EXAM_DATE = new Date('2027-01-14T08:00:00');
 
   /* ---------- tiny DOM helper: h('div.class', {attrs}, children) ---------- */
